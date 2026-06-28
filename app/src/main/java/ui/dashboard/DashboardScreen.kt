@@ -1,19 +1,22 @@
 package com.budgettogo.app.ui.dashboard
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.foundation.layout.*
-import com.budgettogo.app.ui.transactions.AddTransactionScreen
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.budgettogo.app.data.repository.TransactionRepository
+import com.budgettogo.app.ui.transactions.AddTransactionScreen
 
 @Composable
 fun DashboardScreen() {
@@ -24,23 +27,42 @@ fun DashboardScreen() {
 
     if (showAddScreen) {
         AddTransactionScreen(
-            onClose = {
+            onSave = {
                 showAddScreen = false
             }
         )
         return
     }
 
+    val transactions = TransactionRepository.transactions
+
+    val income = transactions
+        .filter { it.isIncome }
+        .sumOf { it.amount }
+
+    val expenses = transactions
+        .filter { !it.isIncome }
+        .sumOf { it.amount }
+
+    val balance = income - expenses
+
     Scaffold(
+
         floatingActionButton = {
+
             FloatingActionButton(
                 onClick = {
                     showAddScreen = true
                 }
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Add")
+                Icon(
+                    Icons.Default.Add,
+                    contentDescription = "Add Transaction"
+                )
             }
+
         }
+
     ) { padding ->
 
         LazyColumn(
@@ -61,93 +83,31 @@ fun DashboardScreen() {
             }
 
             item {
-
-                Card(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-
-                    Column(
-                        modifier = Modifier.padding(20.dp)
-                    ) {
-
-                        Text("Current Balance")
-
-                        Text(
-                            "£0.00",
-                            fontSize = 34.sp
-                        )
-                    }
-                }
-
+                BalanceCard(balance)
             }
 
             item {
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-
-                    Card(
-                        modifier = Modifier.weight(1f)
-                    ) {
-
-                        Column(
-                            modifier = Modifier.padding(16.dp)
-                        ) {
-
-                            Text("Income")
-
-                            Text(
-                                "£0.00",
-                                style = MaterialTheme.typography.titleLarge
-                            )
-                        }
-                    }
-
-                    Card(
-                        modifier = Modifier.weight(1f)
-                    ) {
-
-                        Column(
-                            modifier = Modifier.padding(16.dp)
-                        ) {
-
-                            Text("Expenses")
-
-                            Text(
-                                "£0.00",
-                                style = MaterialTheme.typography.titleLarge
-                            )
-                        }
-                    }
-                }
-
+                SummaryCards(
+                    income = income,
+                    expenses = expenses
+                )
             }
 
             item {
 
                 Text(
-                    "Recent Transactions",
+                    text = "Recent Transactions",
                     style = MaterialTheme.typography.titleLarge
                 )
 
             }
 
             item {
-
-                Card(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-
-                    Text(
-                        "No transactions yet",
-                        modifier = Modifier.padding(20.dp)
-                    )
-
-                }
-
+                TransactionList(transactions)
             }
 
         }
+
     }
+
 }
